@@ -1,0 +1,90 @@
+DETECTIVES DIGITALES — CONEXIÓN SUPABASE
+========================================
+Este paquete integra el HTML que compartiste con el proyecto Supabase que ya habías creado.
+No elimina ni modifica la tabla antigua "Resultados". El esquema nuevo usa el prefijo dd_.
+
+ARCHIVOS
+--------
+index.html              Juego actualizado, con Supabase integrado.
+supabase-bridge.js      Conexión real de autenticación, respuestas, progreso, consultas,
+                        evaluaciones confirmadas y videos.
+01_supabase_setup.sql   Tablas, trigger, permisos RLS y RPC de finalización.
+LEEME_PASO_A_PASO.txt  Estas instrucciones.
+
+PASO 1 — EJECUTAR EL SQL
+------------------------
+1. Abre https://supabase.com/dashboard y entra al proyecto cuyo URL es:
+   https://asdvlfqkllampyaibnqv.supabase.co
+2. En el menú izquierdo abre SQL Editor.
+3. Selecciona New query.
+4. Abre 01_supabase_setup.sql desde esta carpeta con un editor de texto.
+5. Copia todo el archivo y pégalo en SQL Editor.
+6. Pulsa Run.
+7. Si aparece un error, detente y conserva el mensaje exacto. No ejecutes otros SQL al azar.
+
+El SQL crea tablas nuevas dd_profiles, dd_student_state, dd_responses,
+dd_evaluations, dd_mission_completions, dd_messages, dd_message_replies,
+dd_mission_videos y dd_certificates. No borra la tabla anterior "Resultados".
+
+PASO 2 — HABILITAR ACCESO ANÓNIMO PARA ESTUDIANTES
+-------------------------------------------------
+1. Supabase > Authentication.
+2. Abre Sign In / Providers (la etiqueta puede cambiar según la interfaz).
+3. Activa Anonymous Sign-Ins.
+4. Guarda.
+
+Los estudiantes solo escriben su nombre. Supabase crea una identidad anónima y mantiene la sesión en el mismo navegador. Importante: Supabase indica que una identidad anónima se pierde si el usuario cierra sesión, borra los datos del navegador o cambia de dispositivo. Para recuperación entre dispositivos hay que añadir un código de recuperación o vincular un método de acceso; esta entrega todavía no implementa ese mecanismo.
+
+PASO 3 — CREAR TU CUENTA DE INSTRUCTOR
+--------------------------------------
+1. En Authentication > Users crea un usuario con tu correo y una contraseña fuerte.
+2. Abre el usuario y copia su User UID.
+3. Vuelve al SQL Editor y ejecuta esta consulta, reemplazando el UUID:
+
+   update public.dd_profiles
+   set role = 'instructor'
+   where id = 'PEGA-AQUI-EL-USER-UID';
+
+4. Verifica:
+
+   select id, display_name, role
+   from public.dd_profiles
+   where id = 'PEGA-AQUI-EL-USER-UID';
+
+Debe decir instructor. Todos los usuarios nuevos nacen como estudiantes; no hay botón para autoasignarse instructor.
+
+PASO 4 — ABRIR EL JUEGO
+-----------------------
+1. Conserva juntos index.html y supabase-bridge.js en la misma carpeta.
+2. Abre index.html mediante un servidor web local o publícalo en Netlify/Vercel.
+3. No cambies la Project URL ni la Publishable Key del archivo supabase-bridge.js: ya están configuradas con los datos que compartiste.
+4. La clave sb_publishable_ puede estar en el cliente. Nunca agregues sb_secret_, service_role ni la contraseña de la base de datos al HTML.
+
+PASO 5 — PROBAR
+---------------
+Prueba primero con una cuenta estudiante de prueba:
+- Entra como detective con un nombre de prueba.
+- Escribe y guarda una respuesta.
+- Actualiza la página y comprueba que el borrador se recupere.
+- Completa una misión de prueba (10 preguntas) y revisa que se registre.
+- Envía una consulta al instructor.
+
+Después entra con el correo docente:
+- Debe abrir la consola solo después de validar la cuenta y el rol instructor.
+- Debe cargar participantes, respuestas y consultas desde Supabase.
+- Responde una consulta y confirma que el estudiante la vea al volver a entrar.
+- Confirma una evaluación y revisa que se guarde en dd_evaluations.
+
+LIMITACIONES Y ADVERTENCIAS
+---------------------------
+1. No hay sincronización interdispositivo recuperable para estudiantes anónimos si pierden su sesión. Se necesita añadir un código de recuperación para ese caso.
+2. La evaluación automática actual es heurística local, NO una IA semántica. Se guarda como sugerencia y el instructor debe aprobarla. Para IA real se debe crear una Edge Function y guardar la clave privada del proveedor como secreto del servidor.
+3. Los videos se guardan por misión en Supabase. El HTML puede reproducir enlaces HTTPS de YouTube o MP4/WebM.
+4. El certificado visual del juego todavía se genera en el cliente; un certificado verificable debe emitirse desde servidor y quedar registrado en dd_certificates.
+5. El panel docente queda protegido con Supabase Auth + perfil role=instructor + RLS. La clave pública no es una contraseña; la seguridad está en las políticas SQL.
+6. El guardado local anterior se conserva como respaldo del navegador. La nube se vuelve la fuente de datos compartidos cuando el SQL y Auth están listos.
+7. No uses datos reales de estudiantes hasta completar las pruebas con cuentas de prueba y verificar que un estudiante no puede consultar datos de otro.
+
+IMPORTANTE
+----------
+Este paquete deja preparada la integración del juego con Supabase. No puedo ejecutar el SQL dentro de tu cuenta por ti desde este archivo; debes ejecutarlo en SQL Editor siguiendo los pasos. Si el SQL falla, no continúes con la web hasta revisar el error.
